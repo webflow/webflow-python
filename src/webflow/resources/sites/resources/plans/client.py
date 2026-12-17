@@ -4,8 +4,13 @@ import typing
 
 from .....core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from .....core.request_options import RequestOptions
+from .....types.enterprise_site_plan import EnterpriseSitePlan
+from .....types.site_addon import SiteAddon
 from .....types.site_plan import SitePlan
 from .raw_client import AsyncRawPlansClient, RawPlansClient
+
+# this is used as the default value for optional parameters
+OMIT = typing.cast(typing.Any, ...)
 
 
 class PlansClient:
@@ -25,11 +30,11 @@ class PlansClient:
 
     def get_site_plan(self, site_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> SitePlan:
         """
-        Get site plan details for the specified Site.
+        Get site plan details for the specified Site. For sites on an Enterprise plan, the response includes the site's add-ons.
 
         <Warning title="Enterprise Only">This endpoint requires an Enterprise workspace.</Warning>
 
-        Required scope | `sites:read`
+        Required scope | `sites:read` or `site_plans:read`
 
         Parameters
         ----------
@@ -58,6 +63,142 @@ class PlansClient:
         _response = self._raw_client.get_site_plan(site_id, request_options=request_options)
         return _response.data
 
+    def create_site_plan(
+        self,
+        site_id: str,
+        *,
+        addons: typing.Optional[typing.Sequence[SiteAddon]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> EnterpriseSitePlan:
+        """
+        Upgrade a Starter site to its workspace's Enterprise plan, and optionally attach add-ons. The Enterprise plan is derived from the workspace's contract and uses the workspace's pooled site and add-on quota.
+
+        The site's usage can't exceed the plan allowance plus the add-ons in the request. Send enough `LOCALES`, `CMS_ITEM_PACKS`, and `AEO_PROMPTS` add-ons to cover the site's secondary locales, CMS items, and AEO prompts. If the usage is higher, the request fails with a `400` error. The `details` array states how many add-on units the site needs.
+
+        If the site is already on the workspace's Enterprise plan with the same add-ons, the request succeeds without changes. To change the add-ons of a provisioned site, use [Update Site Add-ons](/data/reference/enterprise/workspace-management/update-site-addons).
+
+        <Warning title="Enterprise Only">This endpoint requires an Enterprise workspace with Enterprise self-provisioning enabled.</Warning>
+
+        Required scope | `site_plans:write`
+
+        Parameters
+        ----------
+        site_id : str
+            Unique identifier for a Site
+
+        addons : typing.Optional[typing.Sequence[SiteAddon]]
+            Add-ons to attach to the site. Each add-on type may appear at most once.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        EnterpriseSitePlan
+            Request was successful
+
+        Examples
+        --------
+        from webflow import Webflow
+
+        client = Webflow(
+            access_token="YOUR_ACCESS_TOKEN",
+        )
+        client.sites.plans.create_site_plan(
+            site_id="580e63e98c9a982ac9b8b741",
+        )
+        """
+        _response = self._raw_client.create_site_plan(site_id, addons=addons, request_options=request_options)
+        return _response.data
+
+    def cancel_site_plan(self, site_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+        """
+        Cancel a site's Enterprise plan immediately and move the site back to Starter. This frees the site's slot in the workspace's Enterprise site quota.
+
+        The cancel unpublishes the site. It removes the site's add-ons and returns their quantities to the workspace pools. It also archives the site's AEO prompts and turns off data tracking. CMS items and secondary locales are not deleted.
+
+        <Warning title="Enterprise Only">This endpoint requires an Enterprise workspace with Enterprise self-provisioning enabled.</Warning>
+
+        Required scope | `site_plans:write`
+
+        Parameters
+        ----------
+        site_id : str
+            Unique identifier for a Site
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        None
+
+        Examples
+        --------
+        from webflow import Webflow
+
+        client = Webflow(
+            access_token="YOUR_ACCESS_TOKEN",
+        )
+        client.sites.plans.cancel_site_plan(
+            site_id="580e63e98c9a982ac9b8b741",
+        )
+        """
+        _response = self._raw_client.cancel_site_plan(site_id, request_options=request_options)
+        return _response.data
+
+    def update_site_addons(
+        self,
+        site_id: str,
+        *,
+        addons: typing.Sequence[SiteAddon],
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> EnterpriseSitePlan:
+        """
+        Attach add-ons to a site on an Enterprise plan, or change their quantity. Add-ons not listed in the request stay unchanged. To decrease an add-on, send the new quantity. To remove an add-on, send a quantity of `0`.
+
+        A decrease fails with a `400` error if the site's secondary locales, CMS items, or AEO prompts exceed the new limit. Removing `ANALYZE` or `OPTIMIZE` fails with a `400` error while data tracking is on. Add-ons that are automatically bundled with the site plan (such as Analyze or Optimize for Enterprise Plus sites) cannot be removed or decreased.
+
+        <Warning title="Enterprise Only">This endpoint requires an Enterprise workspace with Enterprise self-provisioning enabled.</Warning>
+
+        Required scope | `site_plans:write`
+
+        Parameters
+        ----------
+        site_id : str
+            Unique identifier for a Site
+
+        addons : typing.Sequence[SiteAddon]
+            Add-ons to attach or change. Add-ons not listed stay unchanged. Each add-on type may appear at most once.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        EnterpriseSitePlan
+            Request was successful
+
+        Examples
+        --------
+        from webflow import SiteAddon, Webflow
+
+        client = Webflow(
+            access_token="YOUR_ACCESS_TOKEN",
+        )
+        client.sites.plans.update_site_addons(
+            site_id="580e63e98c9a982ac9b8b741",
+            addons=[
+                SiteAddon(
+                    type="AEO_PROMPTS",
+                    quantity=100,
+                )
+            ],
+        )
+        """
+        _response = self._raw_client.update_site_addons(site_id, addons=addons, request_options=request_options)
+        return _response.data
+
 
 class AsyncPlansClient:
     def __init__(self, *, client_wrapper: AsyncClientWrapper):
@@ -76,11 +217,11 @@ class AsyncPlansClient:
 
     async def get_site_plan(self, site_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> SitePlan:
         """
-        Get site plan details for the specified Site.
+        Get site plan details for the specified Site. For sites on an Enterprise plan, the response includes the site's add-ons.
 
         <Warning title="Enterprise Only">This endpoint requires an Enterprise workspace.</Warning>
 
-        Required scope | `sites:read`
+        Required scope | `sites:read` or `site_plans:read`
 
         Parameters
         ----------
@@ -115,4 +256,164 @@ class AsyncPlansClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.get_site_plan(site_id, request_options=request_options)
+        return _response.data
+
+    async def create_site_plan(
+        self,
+        site_id: str,
+        *,
+        addons: typing.Optional[typing.Sequence[SiteAddon]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> EnterpriseSitePlan:
+        """
+        Upgrade a Starter site to its workspace's Enterprise plan, and optionally attach add-ons. The Enterprise plan is derived from the workspace's contract and uses the workspace's pooled site and add-on quota.
+
+        The site's usage can't exceed the plan allowance plus the add-ons in the request. Send enough `LOCALES`, `CMS_ITEM_PACKS`, and `AEO_PROMPTS` add-ons to cover the site's secondary locales, CMS items, and AEO prompts. If the usage is higher, the request fails with a `400` error. The `details` array states how many add-on units the site needs.
+
+        If the site is already on the workspace's Enterprise plan with the same add-ons, the request succeeds without changes. To change the add-ons of a provisioned site, use [Update Site Add-ons](/data/reference/enterprise/workspace-management/update-site-addons).
+
+        <Warning title="Enterprise Only">This endpoint requires an Enterprise workspace with Enterprise self-provisioning enabled.</Warning>
+
+        Required scope | `site_plans:write`
+
+        Parameters
+        ----------
+        site_id : str
+            Unique identifier for a Site
+
+        addons : typing.Optional[typing.Sequence[SiteAddon]]
+            Add-ons to attach to the site. Each add-on type may appear at most once.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        EnterpriseSitePlan
+            Request was successful
+
+        Examples
+        --------
+        import asyncio
+
+        from webflow import AsyncWebflow
+
+        client = AsyncWebflow(
+            access_token="YOUR_ACCESS_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.sites.plans.create_site_plan(
+                site_id="580e63e98c9a982ac9b8b741",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.create_site_plan(site_id, addons=addons, request_options=request_options)
+        return _response.data
+
+    async def cancel_site_plan(self, site_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+        """
+        Cancel a site's Enterprise plan immediately and move the site back to Starter. This frees the site's slot in the workspace's Enterprise site quota.
+
+        The cancel unpublishes the site. It removes the site's add-ons and returns their quantities to the workspace pools. It also archives the site's AEO prompts and turns off data tracking. CMS items and secondary locales are not deleted.
+
+        <Warning title="Enterprise Only">This endpoint requires an Enterprise workspace with Enterprise self-provisioning enabled.</Warning>
+
+        Required scope | `site_plans:write`
+
+        Parameters
+        ----------
+        site_id : str
+            Unique identifier for a Site
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        None
+
+        Examples
+        --------
+        import asyncio
+
+        from webflow import AsyncWebflow
+
+        client = AsyncWebflow(
+            access_token="YOUR_ACCESS_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.sites.plans.cancel_site_plan(
+                site_id="580e63e98c9a982ac9b8b741",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.cancel_site_plan(site_id, request_options=request_options)
+        return _response.data
+
+    async def update_site_addons(
+        self,
+        site_id: str,
+        *,
+        addons: typing.Sequence[SiteAddon],
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> EnterpriseSitePlan:
+        """
+        Attach add-ons to a site on an Enterprise plan, or change their quantity. Add-ons not listed in the request stay unchanged. To decrease an add-on, send the new quantity. To remove an add-on, send a quantity of `0`.
+
+        A decrease fails with a `400` error if the site's secondary locales, CMS items, or AEO prompts exceed the new limit. Removing `ANALYZE` or `OPTIMIZE` fails with a `400` error while data tracking is on. Add-ons that are automatically bundled with the site plan (such as Analyze or Optimize for Enterprise Plus sites) cannot be removed or decreased.
+
+        <Warning title="Enterprise Only">This endpoint requires an Enterprise workspace with Enterprise self-provisioning enabled.</Warning>
+
+        Required scope | `site_plans:write`
+
+        Parameters
+        ----------
+        site_id : str
+            Unique identifier for a Site
+
+        addons : typing.Sequence[SiteAddon]
+            Add-ons to attach or change. Add-ons not listed stay unchanged. Each add-on type may appear at most once.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        EnterpriseSitePlan
+            Request was successful
+
+        Examples
+        --------
+        import asyncio
+
+        from webflow import AsyncWebflow, SiteAddon
+
+        client = AsyncWebflow(
+            access_token="YOUR_ACCESS_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.sites.plans.update_site_addons(
+                site_id="580e63e98c9a982ac9b8b741",
+                addons=[
+                    SiteAddon(
+                        type="AEO_PROMPTS",
+                        quantity=100,
+                    )
+                ],
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.update_site_addons(site_id, addons=addons, request_options=request_options)
         return _response.data

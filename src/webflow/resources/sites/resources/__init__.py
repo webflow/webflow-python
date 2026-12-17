@@ -6,7 +6,21 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from . import activity_logs, comments, forms, plans, redirects, robots_txt, scripts, well_known
+    from . import (
+        activity_logs,
+        aeo,
+        backups,
+        comments,
+        forms,
+        google_tag,
+        libraries,
+        members,
+        plans,
+        redirects,
+        robots_txt,
+        scripts,
+        well_known,
+    )
     from .comments import (
         CommentsGetCommentThreadRequestSortBy,
         CommentsGetCommentThreadRequestSortOrder,
@@ -15,6 +29,8 @@ if typing.TYPE_CHECKING:
         CommentsListCommentThreadsRequestSortBy,
         CommentsListCommentThreadsRequestSortOrder,
     )
+    from .libraries import UpdateLibraryTagStylesRequestLibrariesItem
+    from .members import GrantSiteMemberRequestBodySiteRole
     from .well_known import WellKnownFileContentType
 _dynamic_imports: typing.Dict[str, str] = {
     "CommentsGetCommentThreadRequestSortBy": ".comments",
@@ -23,10 +39,17 @@ _dynamic_imports: typing.Dict[str, str] = {
     "CommentsListCommentRepliesRequestSortOrder": ".comments",
     "CommentsListCommentThreadsRequestSortBy": ".comments",
     "CommentsListCommentThreadsRequestSortOrder": ".comments",
+    "GrantSiteMemberRequestBodySiteRole": ".members",
+    "UpdateLibraryTagStylesRequestLibrariesItem": ".libraries",
     "WellKnownFileContentType": ".well_known",
     "activity_logs": ".activity_logs",
+    "aeo": ".aeo",
+    "backups": ".backups",
     "comments": ".comments",
     "forms": ".forms",
+    "google_tag": ".google_tag",
+    "libraries": ".libraries",
+    "members": ".members",
     "plans": ".plans",
     "redirects": ".redirects",
     "robots_txt": ".robots_txt",
@@ -63,10 +86,17 @@ __all__ = [
     "CommentsListCommentRepliesRequestSortOrder",
     "CommentsListCommentThreadsRequestSortBy",
     "CommentsListCommentThreadsRequestSortOrder",
+    "GrantSiteMemberRequestBodySiteRole",
+    "UpdateLibraryTagStylesRequestLibrariesItem",
     "WellKnownFileContentType",
     "activity_logs",
+    "aeo",
+    "backups",
     "comments",
     "forms",
+    "google_tag",
+    "libraries",
+    "members",
     "plans",
     "redirects",
     "robots_txt",
