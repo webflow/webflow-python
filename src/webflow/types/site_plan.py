@@ -6,26 +6,31 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
-from .site_plan_id import SitePlanId
-from .site_plan_name import SitePlanName
+from .site_addon import SiteAddon
 
 
 class SitePlan(UniversalBaseModel):
-    id: typing.Optional[SitePlanId] = pydantic.Field(default=None)
+    id: typing.Optional[str] = pydantic.Field(default=None)
     """
     ID of the hosting plan.
     """
 
-    name: typing.Optional[SitePlanName] = pydantic.Field(default=None)
-    """
-    Name of the hosting plan.
-    """
-
-    pricing_info: typing_extensions.Annotated[
+    display_name: typing_extensions.Annotated[
         typing.Optional[str],
-        FieldMetadata(alias="pricingInfo"),
-        pydantic.Field(alias="pricingInfo", description="URL for more information about Webflow hosting plan pricing."),
+        FieldMetadata(alias="displayName"),
+        pydantic.Field(alias="displayName", description="Name of the hosting plan."),
     ] = None
+    pricing_reference: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="pricingReference"),
+        pydantic.Field(
+            alias="pricingReference", description="URL for more information about Webflow hosting plan pricing."
+        ),
+    ] = None
+    addons: typing.Optional[typing.List[SiteAddon]] = pydantic.Field(default=None)
+    """
+    Add-ons attached to the site. Only returned for sites on an Enterprise plan.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
